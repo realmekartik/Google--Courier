@@ -1,0 +1,14 @@
+{
+  "name": "google-courier-india",
+  "version": "1.0.0",
+  "description": "Google Courier India Delivery Portal",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "deploy:vercel": "npx vercel",
+    "deploy:netlify": "npx netlify-cli deploy --prod",
+    "deploy:firebase": "npx firebase-tools login && npx firebase-tools init hosting && npx firebase-tools deploy"
+  },
+  "dependencies": {
+    "localtunnel": "^2.0.2"
+  }
+}

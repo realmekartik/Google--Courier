@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Track Shipment – Google Courier India</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="https://www.google.com/favicon.ico">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <svg width="24" height="24" viewBox="0 0 48 48"><path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z"/><path fill="#EA4335" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span><span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span> Courier</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="track.html" class="active">Track Parcel</a>
+      <a href="customer-login.html">Customer Login</a>
+      <a href="partner-login.html">Partner Portal</a>
+      <a href="customer-signup.html" class="btn btn-primary">Get Started</a>
+    </div>
+  </nav>
+
+  <div style="max-width:800px;margin:40px auto;padding:20px">
+    <div class="card card-elevated" style="text-align:center;padding:40px 32px;margin-bottom:24px">
+      <h1 style="font-size:28px;font-weight:400;margin-bottom:12px">Track Your Shipment</h1>
+      <p style="color:var(--g-text-sec);margin-bottom:24px">Enter your Google Courier tracking number to get real-time status updates</p>
+      
+      <div style="display:flex;gap:12px;max-width:600px;margin:0 auto">
+        <input class="form-input" id="trackingIdInput" placeholder="Enter Tracking ID (e.g., GC-DEL-894732)" style="font-size:16px;padding:14px 20px;border-radius:28px">
+        <button class="btn btn-primary btn-lg" onclick="performTracking()" style="border-radius:28px;padding:14px 32px">Track</button>
+      </div>
+      <div style="font-size:12px;color:var(--g-text-sec);margin-top:12px">Try demo IDs: <strong style="color:var(--g-blue);cursor:pointer" onclick="setDemoId('GC-DEL-894732')">GC-DEL-894732</strong> or <strong style="color:var(--g-blue);cursor:pointer" onclick="setDemoId('GC-BLR-120495')">GC-BLR-120495</strong></div>
+    </div>
+
+    <!-- Tracking Results Area -->
+    <div id="resultsCard" class="card" style="display:none;padding:32px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:1px solid var(--g-border);padding-bottom:16px;flex-wrap:wrap;gap:12px">
+        <div>
+          <div style="font-size:12px;color:var(--g-text-sec);text-transform:uppercase">Tracking Number</div>
+          <h2 style="font-size:20px;font-weight:500" id="resTrackId">GC-DEL-894732</h2>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--g-text-sec);text-transform:uppercase">Estimated Delivery</div>
+          <h2 style="font-size:20px;font-weight:500;color:var(--g-green)" id="resEta">Tomorrow, 5:00 PM</h2>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 1.2fr;gap:32px">
+        <div>
+          <!-- Visual Status Steps -->
+          <div class="parcel-visual">
+            <div class="parcel-step" id="step1">
+              <div class="step-icon">📦</div>
+              <div class="step-label">Booked</div>
+            </div>
+            <div class="parcel-line" id="line1"></div>
+            <div class="parcel-step" id="step2">
+              <div class="step-icon">🚚</div>
+              <div class="step-label">Transit</div>
+            </div>
+            <div class="parcel-line" id="line2"></div>
+            <div class="parcel-step" id="step3">
+              <div class="step-icon">🏠</div>
+              <div class="step-label">Delivered</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:16px;font-weight:500;margin-bottom:16px">Shipment History</h3>
+          <div class="tracking-timeline" id="resTimeline">
+            <!-- Timeline items -->
+          </div>
+        </div>
+
+        <div>
+          <div id="trackMap" style="width:100%;height:280px;border-radius:8px;border:1px solid var(--g-border);margin-bottom:16px"></div>
+          
+          <div style="padding:16px;background:var(--g-surface-2);border-radius:8px;border:1px solid var(--g-border)">
+            <h4 style="font-size:14px;margin-bottom:12px">Shipment Details</h4>
+            <table style="width:100%;font-size:13px;border-collapse:collapse">
+              <tr style="border-bottom:1px solid var(--g-surface-3)"><td style="padding:8px 0;color:var(--g-text-sec)">Recipient</td><td style="text-align:right;font-weight:500" id="resRecipient">Aarav Mehta</td></tr>
+              <tr style="border-bottom:1px solid var(--g-surface-3)"><td style="padding:8px 0;color:var(--g-text-sec)">Destination PIN</td><td style="text-align:right;font-weight:500" id="resPincode">400001</td></tr>
+              <tr style="border-bottom:1px solid var(--g-surface-3)"><td style="padding:8px 0;color:var(--g-text-sec)">Weight</td><td style="text-align:right;font-weight:500" id="resWeight">0.8 kg</td></tr>
+              <tr style="border-bottom:1px solid var(--g-surface-3)"><td style="padding:8px 0;color:var(--g-text-sec)">Delivery Partner</td><td style="text-align:right;font-weight:500;color:var(--g-blue)" id="resPartner">Karan Johar</td></tr>
+              <tr id="resOtpRow" style="display:none;background:#e8f0fe"><td style="padding:8px 4px;color:var(--g-blue);font-weight:600;border-radius:4px 0 0 4px">Delivery OTP</td><td style="text-align:right;font-weight:700;color:var(--g-blue);font-size:15px;padding:8px 4px;border-radius:0 4px 4px 0" id="resOtpVal">-</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Area -->
+    <div id="errorCard" class="card" style="display:none;padding:24px;background:#fce8e6;border-color:var(--g-red);color:var(--g-red);text-align:center">
+      <span style="font-size:24px;margin-bottom:8px;display:block">⚠️</span>
+      <h3 style="font-size:16px;font-weight:500">Tracking ID Not Found</h3>
+      <p style="font-size:13px;margin-top:4px">We couldn't find any shipment matching this tracking ID. Please check the spelling and try again.</p>
+    </div>
+  </div>
+
+  <footer class="footer" style="margin-top:80px">
+    <div class="footer-grid">
+      <div>
+        <h4>Google Courier India</h4>
+        <a href="#">About Us</a><a href="#">Careers</a>
+      </div>
+      <div>
+        <h4>Services</h4>
+        <a href="#">Domestic Shipping</a><a href="#">Express Delivery</a>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <a href="#">Help Center</a><a href="#">Contact Us</a>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <a href="#">Terms of Service</a><a href="#">Privacy Policy</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Google LLC. Google Courier India is a service by Google.</p>
+    </div>
+  </footer>
+
+  <script>
+    let map = null;
+    let mapMarker = null;
+    let mapRoute = null;
+    let animInterval = null;
+
+    function setDemoId(id) {
+      document.getElementById('trackingIdInput').value = id;
+      performTracking();
+    }
+
+    let currentlyTrackedId = null;
+
+    function performTracking() {
+      const id = document.getElementById('trackingIdInput').value.trim().toUpperCase();
+      if (!id) return;
+
+      const shipments = JSON.parse(localStorage.getItem('gc_shipments')) || [
+        {
+          id: "GC-DEL-894732",
+          recipient: "Aarav Mehta",
+          destination: "Mumbai, Maharashtra",
+          pincode: "400001",
+          weight: "0.8 kg",
+          category: "Electronics",
+          status: "In Transit",
+          eta: "Tomorrow, 5:00 PM",
+          partner: "Karan Johar (GC-MB-394852)",
+          timeline: [
+            { status: "In Transit", time: "Today, 10:30 AM", desc: "Out of Gurgaon hub. En route to Mumbai center." },
+            { status: "Package Received", time: "Yesterday, 06:15 PM", desc: "Arrived at sorting center, Delhi NCR." },
+            { status: "Booked", time: "Yesterday, 11:00 AM", desc: "Pickup complete by partner Vikram Singh." }
+          ]
+        },
+        {
+          id: "GC-BLR-120495",
+          recipient: "Meera Nair",
+          destination: "Bengaluru, Karnataka",
+          pincode: "560002",
+          weight: "1.5 kg",
+          category: "Clothing & Accessories",
+          status: "Out for Delivery",
+          eta: "Today, by 2:00 PM",
+          partner: "Srinivas Rao (GC-BG-948204)",
+          timeline: [
+            { status: "Out for Delivery", time: "Today, 08:30 AM", desc: "Out for delivery with agent Srinivas Rao." },
+            { status: "Arrived at Hub", time: "Yesterday, 09:00 PM", desc: "Arrived at Bengaluru Indiranagar Hub." },
+            { status: "In Transit", time: "04 June, 10:00 AM", desc: "Dispatched from Mumbai Airport hub." },
+            { status: "Booked", time: "03 June, 04:00 PM", desc: "Booking confirmed and package picked up." }
+          ]
+        }
+      ];
+
+      const s = shipments.find(item => item.id.toUpperCase() === id);
+
+      const resCard = document.getElementById('resultsCard');
+      const errCard = document.getElementById('errorCard');
+
+      if (!s) {
+        resCard.style.display = 'none';
+        errCard.style.display = 'block';
+        currentlyTrackedId = null;
+        return;
+      }
+
+      currentlyTrackedId = s.id;
+
+      errCard.style.display = 'none';
+      resCard.style.display = 'block';
+
+      // Set values
+      document.getElementById('resTrackId').innerText = s.id;
+      document.getElementById('resEta').innerText = s.eta;
+      document.getElementById('resRecipient').innerText = s.recipient;
+      document.getElementById('resPincode').innerText = s.pincode;
+      document.getElementById('resWeight').innerText = s.weight;
+      document.getElementById('resPartner').innerText = s.partner.split(' (')[0];
+
+      // Update OTP display
+      const otpRow = document.getElementById('resOtpRow');
+      const otpVal = document.getElementById('resOtpVal');
+      if (s.otp && s.status !== 'Delivered') {
+        otpRow.style.display = 'table-row';
+        otpVal.innerText = s.otp;
+      } else {
+        otpRow.style.display = 'none';
+      }
+
+      // Update progress classes
+      const s1 = document.getElementById('step1');
+      const s2 = document.getElementById('step2');
+      const s3 = document.getElementById('step3');
+      const l1 = document.getElementById('line1');
+      const l2 = document.getElementById('line2');
+
+      [s1, s2, s3].forEach(el => el.className = 'parcel-step');
+      [l1, l2].forEach(el => el.className = 'parcel-line');
+
+      if (s.status === 'Booked') {
+        s1.classList.add('active');
+      } else if (s.status === 'In Transit' || s.status === 'Out for Delivery') {
+        s1.classList.add('done');
+        l1.classList.add('active');
+        s2.classList.add('active');
+      } else if (s.status === 'Delivered') {
+        s1.classList.add('done');
+        l1.classList.add('done');
+        s2.classList.add('done');
+        l2.classList.add('done');
+        s3.classList.add('done');
+      }
+
+      // Populate Timeline
+      const timelineCont = document.getElementById('resTimeline');
+      timelineCont.innerHTML = '';
+      s.timeline.forEach((t, index) => {
+        const activeClass = index === 0 ? 'active' : 'completed';
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        item.innerHTML = `
+          <div class="timeline-dot ${activeClass}">${index === 0 ? '●' : '✓'}</div>
+          <h4>${t.status}</h4>
+          <p>${t.desc}</p>
+          <span style="font-size:11px;color:var(--g-text-sec)">${t.time}</span>
+        `;
+        timelineCont.appendChild(item);
+      });
+
+      // Initialize Map
+      setTimeout(() => {
+        initLeafletMap(s);
+      }, 100);
+    }
+
+    function initLeafletMap(shipment) {
+      if (animInterval) clearInterval(animInterval);
+
+      // Define city coordinates
+      const cities = {
+        'delhi': [28.6139, 77.2090],
+        'gurgaon': [28.4595, 77.0266],
+        'mumbai': [19.0760, 72.8777],
+        'bengaluru': [12.9716, 77.5946],
+        'chennai': [13.0827, 80.2707],
+        'jaipur': [26.9124, 75.7873]
+      };
+
+      // Determine Source & Destination coordinates
+      let startCoords = cities['delhi']; // default source
+      let endCoords = cities['mumbai'];   // default destination
+
+      const destLower = shipment.destination.toLowerCase();
+      if (destLower.includes('bengaluru') || destLower.includes('bangalore') || shipment.pincode.startsWith('560')) {
+        endCoords = cities['bengaluru'];
+      } else if (destLower.includes('chennai') || shipment.pincode.startsWith('600')) {
+        endCoords = cities['chennai'];
+      } else if (destLower.includes('mumbai') || shipment.pincode.startsWith('400')) {
+        endCoords = cities['mumbai'];
+      } else if (destLower.includes('jaipur')) {
+        endCoords = cities['jaipur'];
+      }
+
+      // If the map isn't created yet, initialize it
+      if (!map) {
+        map = L.map('trackMap', { zoomControl: false }).setView(startCoords, 5);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO'
+        }).addTo(map);
+      }
+
+      // Clear previous layers
+      if (mapMarker) map.removeLayer(mapMarker);
+      if (mapRoute) map.removeLayer(mapRoute);
+
+      // Add markers for Start and End
+      const startMarker = L.circleMarker(startCoords, { radius: 6, color: '#34A853', fillColor: '#34A853', fillOpacity: 1 }).addTo(map).bindPopup('Pickup Hub (Delhi)');
+      const endMarker = L.circleMarker(endCoords, { radius: 6, color: '#EA4335', fillColor: '#EA4335', fillOpacity: 1 }).addTo(map).bindPopup('Destination');
+
+      // Create Route Line
+      mapRoute = L.polyline([startCoords, endCoords], { color: '#4285F4', weight: 4, opacity: 0.7, dashArray: '8, 8' }).addTo(map);
+      map.fitBounds(mapRoute.getBounds(), { padding: [40, 40] });
+
+      // Custom delivery truck marker
+      const truckIcon = L.divIcon({
+        className: 'custom-truck-icon',
+        html: '<div style="font-size:24px;transform:translate(-50%, -50%)">🚚</div>',
+        iconSize: [24, 24]
+      });
+
+      // Animate truck marker along route line
+      if (shipment.status === 'Booked') {
+        mapMarker = L.marker(startCoords, { icon: truckIcon }).addTo(map).bindPopup('Package at Pickup Hub');
+      } else if (shipment.status === 'Delivered') {
+        mapMarker = L.marker(endCoords, { icon: truckIcon }).addTo(map).bindPopup('Package Delivered!');
+      } else {
+        // "In Transit" or "Out for Delivery" - animate!
+        let pct = 0;
+        mapMarker = L.marker(startCoords, { icon: truckIcon }).addTo(map);
+
+        animInterval = setInterval(() => {
+          pct += 0.5;
+          if (pct > 100) pct = 0; // loop
+          const currentLat = startCoords[0] + (endCoords[0] - startCoords[0]) * (pct / 100);
+          const currentLng = startCoords[1] + (endCoords[1] - startCoords[1]) * (pct / 100);
+          mapMarker.setLatLng([currentLat, currentLng]);
+        }, 100);
+      }
+    }
+
+    // Real-time OTP Popup Notification functions
+    function showOtpPopupNotification(shipmentId, otp) {
+      let popup = document.getElementById('realtimeOtpPopup');
+      if (!popup) {
+        popup = document.createElement('div');
+        popup.id = 'realtimeOtpPopup';
+        popup.className = 'modal-overlay';
+        popup.style.zIndex = '9999';
+        popup.innerHTML = `
+          <div class="modal" style="max-width:400px;text-align:center;padding:24px;border:2px solid var(--g-blue);box-shadow:0 8px 30px rgba(66,133,244,0.3)">
+            <div style="font-size:48px;margin-bottom:12px">🔑</div>
+            <h2 style="font-size:20px;margin-bottom:8px;color:var(--g-blue)">New Delivery OTP Received</h2>
+            <p style="color:var(--g-text-sec);font-size:13px;margin-bottom:16px">
+              Your shipment <strong style="color:var(--g-blue)" id="popupShipmentId">#GC-123456</strong> is ready for delivery. Please tell this OTP to the delivery partner:
+            </p>
+            <div style="background:#e8f0fe;color:var(--g-blue);font-size:32px;font-weight:700;letter-spacing:6px;padding:12px;border-radius:8px;margin-bottom:20px;display:inline-block;width:100%" id="popupOtpVal">
+              000000
+            </div>
+            <div>
+              <button class="btn btn-primary btn-full" onclick="closeOtpPopupNotification()">Okay, Understood</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(popup);
+      }
+      
+      document.getElementById('popupShipmentId').innerText = `#${shipmentId}`;
+      document.getElementById('popupOtpVal').innerText = otp;
+      popup.classList.add('show');
+    }
+
+    function closeOtpPopupNotification() {
+      const popup = document.getElementById('realtimeOtpPopup');
+      if (popup) {
+        popup.classList.remove('show');
+      }
+    }
+
+    // Listen for storage events (updates from other tabs)
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'gc_new_otp') {
+        if (event.newValue) {
+          const data = JSON.parse(event.newValue);
+          // Show the popup to the customer
+          showOtpPopupNotification(data.shipmentId, data.otp);
+          // If customer is currently tracking this shipment on the screen, refresh the search immediately
+          if (currentlyTrackedId === data.shipmentId) {
+            performTracking();
+          }
+        } else {
+          closeOtpPopupNotification();
+        }
+      }
+      if (event.key === 'gc_shipments') {
+        // If customer is currently tracking any shipment, refresh the search immediately
+        if (currentlyTrackedId) {
+          performTracking();
+        }
+      }
+    });
+
+    // Chatbot toggler
+    function toggleChatbot() {
+      const win = document.getElementById('chatbot-window');
+      const launcher = document.getElementById('chatbot-launcher');
+      if (win.style.display === 'none' || !win.style.display) {
+        win.style.display = 'flex';
+        launcher.innerText = '✕';
+        launcher.style.background = '#ea4335';
+      } else {
+        win.style.display = 'none';
+        launcher.innerText = '💬';
+        launcher.style.background = '#4285F4';
+      }
+    }
+
+    function appendChatMessage(text, sender) {
+      const chatMessages = document.getElementById('chat-messages');
+      const msgDiv = document.createElement('div');
+      
+      if (sender === 'user') {
+        msgDiv.style.alignSelf = 'flex-end';
+        msgDiv.style.background = '#4285F4';
+        msgDiv.style.color = '#fff';
+        msgDiv.style.padding = '10px 14px';
+        msgDiv.style.borderRadius = '16px 16px 0 16px';
+        msgDiv.style.maxWidth = '80%';
+        msgDiv.style.boxShadow = '0 1px 2px rgba(66,133,244,0.15)';
+      } else {
+        msgDiv.style.alignSelf = 'flex-start';
+        msgDiv.style.background = '#fff';
+        msgDiv.style.color = '#202124';
+        msgDiv.style.padding = '10px 14px';
+        msgDiv.style.borderRadius = '16px 16px 16px 0';
+        msgDiv.style.maxWidth = '80%';
+        msgDiv.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)';
+      }
+      msgDiv.style.lineHeight = '1.4';
+      msgDiv.innerText = text;
+      
+      // Remove suggestions if any exist when appending new message
+      const suggestions = document.getElementById('chat-suggestions');
+      if (suggestions) {
+        suggestions.remove();
+      }
+
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function sendSuggestion(text) {
+      appendChatMessage(text, 'user');
+      processBotReply(text);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChatMessage(text, 'user');
+      input.value = '';
+      processBotReply(text);
+    }
+
+    function toggleSettings() {
+      const bar = document.getElementById('chat-settings-bar');
+      bar.style.display = bar.style.display === 'none' || !bar.style.display ? 'flex' : 'none';
+      const key = localStorage.getItem('gc_gemini_api_key') || '';
+      document.getElementById('gemini-key-input').value = key;
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('gemini-key-input').value.trim();
+      if (val) {
+        localStorage.setItem('gc_gemini_api_key', val);
+        alert('Gemini API Key saved! Chatbot will now respond in real-time using Gemini.');
+      } else {
+        localStorage.removeItem('gc_gemini_api_key');
+        alert('API Key cleared. Falling back to offline responses.');
+      }
+      document.getElementById('chat-settings-bar').style.display = 'none';
+    }
+
+    function appendSuggestions() {
+      const chatMessages = document.getElementById('chat-messages');
+      const existing = document.getElementById('chat-suggestions');
+      if (existing) existing.remove();
+
+      const suggContainer = document.createElement('div');
+      suggContainer.id = 'chat-suggestions';
+      suggContainer.style.display = 'flex';
+      suggContainer.style.flexWrap = 'wrap';
+      suggContainer.style.gap = '6px';
+      suggContainer.style.marginTop = '4px';
+      suggContainer.innerHTML = `
+        <div class="chat-suggestion" onclick="sendSuggestion('How to track a parcel?')">🔍 Track Parcel</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('What is the delivery OTP?')">🔑 Delivery OTP</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('How to book a shipment?')">📦 Book Shipment</div>
+      `;
+      chatMessages.appendChild(suggContainer);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function processBotReply(userText) {
+      const typing = document.getElementById('chat-typing');
+      typing.style.display = 'flex';
+      
+      const chatMessages = document.getElementById('chat-messages');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      const apiKey = localStorage.getItem('gc_gemini_api_key');
+      if (apiKey) {
+        const systemInstruction = `
+You are the Google Courier India Support Assistant, a friendly and helpful AI chatbot.
+You help users with their courier packages, booking, and tracking on Google Courier India.
+Features:
+1. Tracking: Users enter a Tracking ID (like GC-DEL-894732 or GC-BLR-120495) on 'Track Parcel' to see status and Leaflet route map.
+2. Delivery OTP Flow: For secure deliveries, when a partner initiates delivery, they click 'OTP Verify' which generates a 6-digit OTP. This OTP instantly pops up on the customer's portal/tracking page. The customer must give this OTP to the partner to complete verification.
+3. Booking: Customers book parcels on 'Book New Parcel' by entering details and paying using simulated Razorpay Gateway.
+4. Rate Calculator: Calculates domestic shipping costs by entering PIN codes and weight.
+
+Current local time is ${new Date().toLocaleString()}.
+Keep responses concise, friendly, and helpful. Use formatting like bullet points if needed. Do not use markdown bold stars (**) in output if possible, keep formatting clean.
+`;
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              systemInstruction: { parts: [{ text: systemInstruction }] }
+            })
+          });
+          const data = await res.json();
+          let reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (reply) {
+            typing.style.display = 'none';
+            reply = reply.replace(/\*\*(.*?)\*\//g, '$1').replace(/\*\*/g, '');
+            appendChatMessage(reply, 'bot');
+            appendSuggestions();
+            return;
+          }
+        } catch (e) {
+          console.error("Gemini API Error:", e);
+        }
+      }
+
+      // Automated patterns (Offline Fallback)
+      const query = userText.toLowerCase();
+      let reply = "";
+      
+      if (query.includes('track') || query.includes('status') || query.includes('where')) {
+        reply = "To track your parcel on this page, enter your Tracking ID (like 'GC-DEL-894732' or 'GC-BLR-120495') in the track input box above and click the 'Track' button. You will instantly see the tracking status and a live-updating shipment route map.";
+      } else if (query.includes('otp') || query.includes('verify') || query.includes('code')) {
+        reply = "For secure parcel delivery, the delivery partner generates a 6-digit verification code. If you are tracking a shipment on this page, the OTP will be shown in the 'Shipment Details' box when generated, and a real-time notification popup will alert you.";
+      } else if (query.includes('book') || query.includes('send') || query.includes('parcel')) {
+        reply = "To book and pay for a new shipment, please log into your account via the Customer Login page. If you don't have an account, click the 'Get Started' button in the navbar to register.";
+      } else if (query.includes('price') || query.includes('rate') || query.includes('charge') || query.includes('calculator')) {
+        reply = "Domestic shipping charges are calculated dynamically based on package weight and service speed. Please log in to access the Rate Calculator on your customer dashboard.";
+      } else if (query.includes('hi') || query.includes('hello') || query.includes('hey')) {
+        reply = "Hello! I am your Google Courier Assistant. How can I help you with tracking or using our services today?";
+      } else {
+        reply = "I understand you're asking about Google Courier. You can ask me about 'tracking' a package, how delivery 'OTP' works, how to 'book' a parcel, or log in to use additional services.";
+      }
+
+      setTimeout(() => {
+        typing.style.display = 'none';
+        appendChatMessage(reply, 'bot');
+        appendSuggestions();
+      }, 1200);
+    }
+  </script>
+
+  <!-- Chatbot Custom Styles -->
+  <style>
+    @keyframes chatbot-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .chat-dot {
+      width: 5px;
+      height: 5px;
+      background: #5f6368;
+      border-radius: 50%;
+      display: inline-block;
+      animation: chatbot-bounce 1s infinite alternate;
+    }
+    .chat-suggestion {
+      padding: 6px 12px;
+      background: #e8f0fe;
+      color: #1a73e8;
+      border-radius: 18px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid #d2e3fc;
+      font-weight: 500;
+      transition: 0.2s ease;
+      text-align: center;
+      user-select: none;
+    }
+    .chat-suggestion:hover {
+      background: #d2e3fc;
+    }
+    #chat-messages::-webkit-scrollbar {
+      width: 6px;
+    }
+    #chat-messages::-webkit-scrollbar-track {
+      background: #f8f9fa;
+    }
+    #chat-messages::-webkit-scrollbar-thumb {
+      background: #dadce0;
+      border-radius: 3px;
+    }
+    #chat-messages::-webkit-scrollbar-thumb:hover {
+      background: #70757a;
+    }
+  </style>
+
+  <!-- Floating Chatbot Launcher -->
+  <div id="chatbot-launcher" onclick="toggleChatbot()" style="position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:#4285F4;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 4px 16px rgba(66,133,244,0.3);z-index:9999;transition:0.3s ease;user-select:none">
+    💬
+  </div>
+
+  <!-- Chatbot Window -->
+  <div id="chatbot-window" style="position:fixed;bottom:90px;right:24px;width:350px;height:460px;border-radius:16px;background:#fff;border:1px solid #dadce0;box-shadow:0 8px 30px rgba(0,0,0,0.15);display:none;flex-direction:column;z-index:9999;overflow:hidden;transition:0.3s ease;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Chat Header -->
+    <div style="background:#4285F4;color:#fff;padding:16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 4px rgba(0,0,0,0.1)">
+      <div style="width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 4px rgba(0,0,0,0.05)">🤖</div>
+      <div style="text-align:left">
+        <h4 style="margin:0;font-size:14px;font-weight:600;letter-spacing:0.2px">Google Courier Assistant</h4>
+        <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.85)">Support Bot (Online)</p>
+      </div>
+      <button onclick="toggleSettings()" style="margin-left:auto;background:none;border:none;color:#fff;font-size:16px;cursor:pointer;opacity:0.8;transition:0.2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8" title="Gemini API Settings">⚙️</button>
+      <button onclick="toggleChatbot()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;opacity:0.8;transition:0.2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">✕</button>
+    </div>
+
+    <!-- Chat Settings (Google AI Studio Key) -->
+    <div id="chat-settings-bar" style="background:#f1f3f4;border-bottom:1px solid #dadce0;padding:10px 16px;display:none;align-items:center;gap:8px">
+      <input id="gemini-key-input" type="password" placeholder="Paste Gemini API Key..." style="flex:1;font-size:11px;padding:6px;border:1px solid #dadce0;border-radius:4px" />
+      <button onclick="saveApiKey()" style="background:#4285F4;color:#fff;border:none;padding:6px 12px;border-radius:4px;font-size:11px;font-weight:500;cursor:pointer">Save</button>
+    </div>
+
+    <!-- Chat Messages -->
+    <div id="chat-messages" style="flex:1;padding:16px;overflow-y:auto;background:#f8f9fa;display:flex;flex-direction:column;gap:12px;font-size:13px;text-align:left">
+      <!-- Welcome message -->
+      <div style="align-self:flex-start;background:#fff;color:#202124;padding:10px 14px;border-radius:16px 16px 16px 0;max-width:80%;box-shadow:0 1px 2px rgba(0,0,0,0.05);line-height:1.4">
+        Hello! I am your Google Courier Assistant. How can I help you today?
+      </div>
+      
+      <!-- Quick suggestions -->
+      <div id="chat-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+        <div class="chat-suggestion" onclick="sendSuggestion('How to track a parcel?')">🔍 Track Parcel</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('What is the delivery OTP?')">🔑 Delivery OTP</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('How to book a shipment?')">📦 Book Shipment</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('Calculate shipping rates')">🧮 Rate Calculator</div>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div id="chat-typing" style="padding:8px 16px;background:#f8f9fa;display:none;align-items:center;gap:6px">
+      <div style="font-size:11px;color:#5f6368;font-style:italic;display:flex;align-items:center;gap:6px">
+        <div style="display:flex;gap:3px">
+          <span class="chat-dot" style="animation-delay:0s"></span>
+          <span class="chat-dot" style="animation-delay:0.2s"></span>
+          <span class="chat-dot" style="animation-delay:0.4s"></span>
+        </div>
+        Google Assistant is typing...
+      </div>
+    </div>
+
+    <!-- Chat Input -->
+    <form id="chat-input-form" onsubmit="handleChatSubmit(event)" style="display:flex;border-top:1px solid #dadce0;background:#fff;margin:0">
+      <input id="chat-input" placeholder="Type a message..." required style="flex:1;border:none;padding:14px;font-size:13px;outline:none;background:#fff">
+      <button type="submit" style="background:none;border:none;padding:0 16px;color:#4285F4;font-weight:600;font-size:13px;cursor:pointer">Send</button>
+    </form>
+  </div>
+
+</body>
+</html>

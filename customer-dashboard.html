@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Customer Dashboard – Google Courier India</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="https://www.google.com/favicon.ico">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <svg width="24" height="24" viewBox="0 0 48 48"><path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z"/><path fill="#EA4335" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span style="font-size:18px;font-weight:500"><span class="g-blue">G</span>oogle Courier</span>
+      </div>
+      <div class="sidebar-nav">
+        <div class="sidebar-item active" onclick="switchTab('overview')"><span class="icon">📦</span> My Shipments</div>
+        <div class="sidebar-item" onclick="switchTab('new-shipment')"><span class="icon">➕</span> Book New Parcel</div>
+        <div class="sidebar-item" onclick="switchTab('calculator')"><span class="icon">🧮</span> Shipping Calculator</div>
+        <div class="sidebar-item" onclick="switchTab('profile')"><span class="icon">👤</span> Account Profile</div>
+        <div style="margin-top:auto;border-top:1px solid var(--g-border);padding-top:16px">
+          <div class="sidebar-item" onclick="logout()"><span class="icon">🚪</span> Sign Out</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <header class="content-header">
+        <h1 id="tabTitle">My Shipments</h1>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div id="customerHeaderName" style="text-align:right">
+            <div style="font-weight:500;font-size:14px" id="customerName">Rahul Sharma</div>
+            <div style="font-size:12px;color:var(--g-text-sec)">Premium Member</div>
+          </div>
+          <div class="avatar" id="customerAvatar">R</div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        
+        <!-- Tab: Overview -->
+        <section id="tab-overview" class="tab-pane">
+          <!-- Stats Summary -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon blue">📦</div>
+              <div class="stat-value" id="statActive">2</div>
+              <div class="stat-label">Active Shipments</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green">✅</div>
+              <div class="stat-value" id="statDelivered">15</div>
+              <div class="stat-label">Delivered This Month</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon yellow">⏳</div>
+              <div class="stat-value" id="statTransit">1</div>
+              <div class="stat-label">In-Transit Out for Delivery</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red">₹</div>
+              <div class="stat-value" id="statSpend">₹1,840</div>
+              <div class="stat-label">Total Spent (June)</div>
+            </div>
+          </div>
+
+          <!-- Parcel List -->
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:20px;border-bottom:1px solid var(--g-border);display:flex;justify-content:between;align-items:center">
+              <h3 style="font-weight:500;font-size:16px">Active & Past Shipments</h3>
+              <div style="display:flex;gap:8px">
+                <input class="form-input" placeholder="Search tracking ID or recipient..." style="padding:6px 12px;font-size:13px;width:240px">
+              </div>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="data-table" style="border:none">
+                <thead>
+                  <tr>
+                    <th>Tracking ID</th>
+                    <th>Recipient</th>
+                    <th>Destination</th>
+                    <th>Weight/Type</th>
+                    <th>Status</th>
+                    <th>Estimated Delivery</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="shipmentsTableBody">
+                  <!-- Dynamic Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: New Shipment -->
+        <section id="tab-new-shipment" class="tab-pane" style="display:none">
+          <div style="max-width:800px;margin:0 auto">
+            <div class="card card-elevated" style="margin-bottom:24px">
+              <h2 style="font-weight:500;font-size:18px;margin-bottom:20px">Send a New Parcel</h2>
+              <form id="newShipmentForm" onsubmit="createShipment(event)">
+                
+                <h3 style="font-size:14px;color:var(--g-blue);margin-bottom:16px;font-weight:500">1. Pickup Address</h3>
+                <div class="form-group">
+                  <label>Sender Full Name</label>
+                  <input class="form-input" id="senderName" required>
+                </div>
+                <div class="form-group">
+                  <label>Address Details</label>
+                  <textarea class="form-input" id="senderAddress" rows="2" required></textarea>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Sender Phone</label>
+                    <input class="form-input" id="senderPhone" type="tel" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Pickup PIN Code</label>
+                    <input class="form-input" id="senderPincode" required maxlength="6">
+                  </div>
+                </div>
+
+                <h3 style="font-size:14px;color:var(--g-blue);margin-top:24px;margin-bottom:16px;font-weight:500">2. Recipient Details</h3>
+                <div class="form-group">
+                  <label>Recipient Name</label>
+                  <input class="form-input" id="recipientName" required placeholder="Name of person receiving the parcel">
+                </div>
+                <div class="form-group">
+                  <label>Recipient Full Address</label>
+                  <textarea class="form-input" id="recipientAddress" rows="2" required placeholder="House No, Building, Area, Landmark"></textarea>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Recipient Phone</label>
+                    <input class="form-input" id="recipientPhone" type="tel" required placeholder="10-digit Mobile">
+                  </div>
+                  <div class="form-group">
+                    <label>Delivery PIN Code</label>
+                    <input class="form-input" id="recipientPincode" required placeholder="6-digit destination pincode" maxlength="6">
+                  </div>
+                </div>
+
+                <h3 style="font-size:14px;color:var(--g-blue);margin-top:24px;margin-bottom:16px;font-weight:500">3. Shipment Specifications</h3>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Approximate Weight (kg)</label>
+                    <input class="form-input" type="number" id="shipmentWeight" min="0.1" step="0.1" required value="0.5">
+                  </div>
+                  <div class="form-group">
+                    <label>Package Category</label>
+                    <select class="form-input form-select" id="shipmentCategory" required>
+                      <option>Documents / Letters</option>
+                      <option>Electronics</option>
+                      <option>Clothing & Accessories</option>
+                      <option>Books / Stationery</option>
+                      <option>Medicines</option>
+                      <option>Others</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Delivery Urgency</label>
+                    <select class="form-input form-select" id="shipmentUrgency" required onchange="calculateNewShipmentRate()">
+                      <option value="standard">Standard (3-5 Days) - ₹49 base</option>
+                      <option value="express">Express (1-2 Days) - ₹99 base</option>
+                      <option value="sameday">Same Day (Priority Metro) - ₹199 base</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Declared Parcel Value (₹)</label>
+                    <input class="form-input" type="number" id="shipmentValue" min="100" max="50000" required value="1000">
+                  </div>
+                </div>
+
+                <div style="padding:20px;background:#e8f0fe;border-radius:8px;margin:24px 0;display:flex;justify-content:space-between;align-items:center">
+                  <div>
+                    <div style="font-size:12px;color:var(--g-text-sec)">ESTIMATED SHIPPING CHARGES</div>
+                    <div style="font-size:24px;font-weight:700;color:var(--g-blue)" id="estimatedCharges">₹58</div>
+                    <div style="font-size:11px;color:var(--g-text-sec)">Inclusive of 18% GST and basic insurance coverage</div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-lg">Proceed to Pay & Book</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: Calculator -->
+        <section id="tab-calculator" class="tab-pane" style="display:none">
+          <div style="max-width:600px;margin:0 auto">
+            <div class="card card-elevated">
+              <h2 style="font-weight:500;font-size:18px;margin-bottom:20px">Rate Calculator</h2>
+              <div class="form-row">
+                <div class="form-group"><label>Pickup PIN</label><input class="form-input" id="calcFrom" placeholder="110001" maxlength="6"></div>
+                <div class="form-group"><label>Delivery PIN</label><input class="form-input" id="calcTo" placeholder="400001" maxlength="6"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label>Weight (kg)</label><input class="form-input" type="number" id="calcWeight" placeholder="1.0" min="0.1" step="0.1" value="1.0"></div>
+                <div class="form-group">
+                  <label>Service Type</label>
+                  <select class="form-input form-select" id="calcService">
+                    <option value="standard">Standard</option>
+                    <option value="express">Express</option>
+                    <option value="sameday">Same Day</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full btn-lg" onclick="runCalc()" style="margin-top:10px">Calculate</button>
+              <div id="calcOutput" style="margin-top:20px;display:none;padding:16px;background:#e6f4ea;border-radius:8px;text-align:center"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: Profile -->
+        <section id="tab-profile" class="tab-pane" style="display:none">
+          <div style="max-width:600px;margin:0 auto">
+            <div class="card card-elevated">
+              <h2 style="font-weight:500;font-size:18px;margin-bottom:20px">My Account Profile</h2>
+              <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--g-border)">
+                <div class="avatar" style="width:64px;height:64px;font-size:24px" id="profileAvatarBig">R</div>
+                <div>
+                  <h3 id="profileName" style="font-weight:500;font-size:18px">Rahul Sharma</h3>
+                  <p style="color:var(--g-text-sec);font-size:13px" id="profileEmail">rahul@gmail.com</p>
+                </div>
+              </div>
+              <div class="form-group"><label>Mobile</label><input class="form-input" id="profileMobile" readonly></div>
+              <div class="form-group"><label>Default Pickup Address</label><textarea class="form-input" id="profileAddress" rows="3" readonly></textarea></div>
+              <div class="form-row">
+                <div class="form-group"><label>PIN Code</label><input class="form-input" id="profilePincode" readonly></div>
+                <div class="form-group"><label>State</label><input class="form-input" id="profileState" readonly></div>
+              </div>
+              <button class="btn btn-secondary btn-full" onclick="alert('Profile updates are currently disabled in prototype mode.')">Edit Details</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Tracking Modal Overlay -->
+  <div class="modal-overlay" id="trackingModal">
+    <div class="modal" style="max-width:700px;width:95%">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--g-border);padding-bottom:12px">
+        <h2 style="margin:0;font-size:18px">Track Shipment <span id="modalTrackId" style="color:var(--g-blue)">#GC-100234</span></h2>
+        <button class="btn btn-secondary" onclick="closeTrackingModal()" style="padding:4px 12px;border-radius:4px">✕ Close</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px">
+        <div>
+          <div class="parcel-visual" style="padding:16px">
+            <div class="parcel-step" id="mStep1">
+              <div class="step-icon">📦</div>
+              <div class="step-label">Booked</div>
+            </div>
+            <div class="parcel-line" id="mLine1"></div>
+            <div class="parcel-step" id="mStep2">
+              <div class="step-icon">🚚</div>
+              <div class="step-label">Transit</div>
+            </div>
+            <div class="parcel-line" id="mLine2"></div>
+            <div class="parcel-step" id="mStep3">
+              <div class="step-icon">🏠</div>
+              <div class="step-label">Delivered</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:14px;margin-bottom:12px">Tracking Timeline</h3>
+          <div class="tracking-timeline" id="modalTimeline">
+            <!-- Timeline items injection -->
+          </div>
+        </div>
+
+        <div>
+          <div id="dashboardMap" style="width:100%;height:220px;margin-bottom:12px;border-radius:8px;border:1px solid var(--g-border)"></div>
+          <div style="padding:12px;background:var(--g-surface-2);border-radius:8px;border:1px solid var(--g-border)">
+            <h4 style="font-size:13px;margin-bottom:8px">Shipment Information</h4>
+            <table style="width:100%;font-size:12px;border-collapse:collapse">
+              <tr><td style="color:var(--g-text-sec);padding:4px 0">Recipient:</td><td style="font-weight:500;text-align:right" id="mRecipient">Vikram Singh</td></tr>
+              <tr><td style="color:var(--g-text-sec);padding:4px 0">To PIN:</td><td style="font-weight:500;text-align:right" id="mPincode">400001</td></tr>
+              <tr><td style="color:var(--g-text-sec);padding:4px 0">Weight:</td><td style="font-weight:500;text-align:right" id="mWeight">1.2 kg</td></tr>
+              <tr><td style="color:var(--g-text-sec);padding:4px 0">Partner Assigned:</td><td style="font-weight:500;text-align:right;color:var(--g-blue)" id="mPartner">Amit Kumar</td></tr>
+              <tr id="mOtpRow" style="display:none;background:#e8f0fe"><td style="color:var(--g-blue);font-weight:600;padding:6px 4px;border-radius:4px 0 0 4px">Delivery OTP:</td><td style="font-weight:700;color:var(--g-blue);font-size:14px;text-align:right;padding:6px 4px;border-radius:0 4px 4px 0" id="mOtpVal">-</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Element -->
+  <div class="toast" id="toastMessage"></div>
+
+  <script>
+    // Demo Shipments Initial State
+    const defaultShipments = [
+      {
+        id: "GC-DEL-894732",
+        recipient: "Aarav Mehta",
+        destination: "Mumbai, Maharashtra",
+        pincode: "400001",
+        weight: "0.8 kg",
+        category: "Electronics",
+        status: "In Transit",
+        eta: "Tomorrow, 5:00 PM",
+        partner: "Karan Johar (GC-MB-394852)",
+        timeline: [
+          { status: "In Transit", time: "Today, 10:30 AM", desc: "Out of Gurgaon hub. En route to Mumbai center." },
+          { status: "Package Received", time: "Yesterday, 06:15 PM", desc: "Arrived at sorting center, Delhi NCR." },
+          { status: "Booked", time: "Yesterday, 11:00 AM", desc: "Pickup complete by partner Vikram Singh." }
+        ]
+      },
+      {
+        id: "GC-BLR-120495",
+        recipient: "Meera Nair",
+        destination: "Bengaluru, Karnataka",
+        pincode: "560002",
+        weight: "1.5 kg",
+        category: "Clothing & Accessories",
+        status: "Out for Delivery",
+        eta: "Today, by 2:00 PM",
+        partner: "Srinivas Rao (GC-BG-948204)",
+        timeline: [
+          { status: "Out for Delivery", time: "Today, 08:30 AM", desc: "Out for delivery with agent Srinivas Rao." },
+          { status: "Arrived at Hub", time: "Yesterday, 09:00 PM", desc: "Arrived at Bengaluru Indiranagar Hub." },
+          { status: "In Transit", time: "04 June, 10:00 AM", desc: "Dispatched from Mumbai Airport hub." },
+          { status: "Booked", time: "03 June, 04:00 PM", desc: "Booking confirmed and package picked up." }
+        ]
+      },
+      {
+        id: "GC-MAA-940234",
+        recipient: "Subramanian Swamy",
+        destination: "Chennai, Tamil Nadu",
+        pincode: "600004",
+        weight: "2.1 kg",
+        category: "Books / Stationery",
+        status: "Delivered",
+        eta: "Delivered on 02 June",
+        partner: "Rajesh Kannan (GC-CH-485920)",
+        timeline: [
+          { status: "Delivered", time: "02 June, 03:45 PM", desc: "Delivered successfully. OTP verified." },
+          { status: "Out for Delivery", time: "02 June, 09:00 AM", desc: "Out for delivery with partner Rajesh Kannan." },
+          { status: "Booked", time: "31 May, 01:00 PM", desc: "Parcel picked up from sender residence." }
+        ]
+      }
+    ];
+
+    // Load Customer Info
+    const customer = JSON.parse(localStorage.getItem('gc_user') || JSON.stringify({
+      firstName: "Rahul",
+      lastName: "Sharma",
+      email: "rahul@gmail.com",
+      mobile: "9876543210",
+      address: "42, Block C, Sector 15",
+      pincode: "122001",
+      state: "Haryana",
+      joinDate: new Date().toISOString()
+    }));
+
+    // Initialize state
+    let shipments = JSON.parse(localStorage.getItem('gc_shipments'));
+    if (!shipments) {
+      // Set the default shipments to belong to the logged-in customer so they see them by default
+      defaultShipments.forEach(s => {
+        if (!s.senderEmail) s.senderEmail = customer.email;
+        s.recipient = `${customer.firstName} ${customer.lastName}`;
+      });
+      shipments = defaultShipments;
+      localStorage.setItem('gc_shipments', JSON.stringify(shipments));
+    } else {
+      // Retroactively add senderEmail and update recipient name to the logged-in customer's name for demo shipments
+      let updated = false;
+      shipments.forEach(s => {
+        if (!s.senderEmail) {
+          s.senderEmail = "rahul@gmail.com"; // Default owner for existing demo items
+          updated = true;
+        }
+        if (s.id === "GC-DEL-894732" || s.id === "GC-BLR-120495" || s.id === "GC-MAA-940234") {
+          s.recipient = `${customer.firstName} ${customer.lastName}`;
+          updated = true;
+        }
+      });
+      if (updated) {
+        localStorage.setItem('gc_shipments', JSON.stringify(shipments));
+      }
+    }
+
+    // Fill UI Info
+    document.getElementById('customerName').innerText = `${customer.firstName} ${customer.lastName}`;
+    document.getElementById('customerAvatar').innerText = customer.firstName[0].toUpperCase();
+    document.getElementById('profileAvatarBig').innerText = customer.firstName[0].toUpperCase();
+    document.getElementById('profileName').innerText = `${customer.firstName} ${customer.lastName}`;
+    document.getElementById('profileEmail').innerText = customer.email;
+    document.getElementById('profileMobile').value = `+91 ${customer.mobile}`;
+    document.getElementById('profileAddress').value = customer.address;
+    document.getElementById('profilePincode').value = customer.pincode;
+    document.getElementById('profileState').value = customer.state;
+
+    // Fill sender fields in Book Form
+    document.getElementById('senderName').value = `${customer.firstName} ${customer.lastName}`;
+    document.getElementById('senderAddress').value = customer.address;
+    document.getElementById('senderPhone').value = customer.mobile;
+    document.getElementById('senderPincode').value = customer.pincode;
+
+    // Switch Tabs
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+      
+      const targetTab = document.getElementById(`tab-${tabId}`);
+      if (targetTab) targetTab.style.display = 'block';
+
+      // Update Active Navigation Item
+      const items = document.querySelectorAll('.sidebar-item');
+      items.forEach(it => {
+        if (it.textContent.includes(tabId === 'overview' ? 'My Shipments' : tabId === 'new-shipment' ? 'Book New Parcel' : tabId === 'calculator' ? 'Shipping Calculator' : 'Account Profile')) {
+          it.classList.add('active');
+        }
+      });
+
+      // Update Title
+      const titles = {
+        'overview': 'My Shipments',
+        'new-shipment': 'Book New Parcel',
+        'calculator': 'Rate Calculator',
+        'profile': 'Account Profile'
+      };
+      document.getElementById('tabTitle').innerText = titles[tabId];
+    }
+
+    // Render shipments list
+    function renderShipments() {
+      const tbody = document.getElementById('shipmentsTableBody');
+      tbody.innerHTML = '';
+      
+      let activeCount = 0;
+      let transitCount = 0;
+      let deliveredCount = 0;
+
+      // Filter only shipments that belong to this logged-in customer (or matching Rahul Demo profiles)
+      const myShipments = shipments.filter(s => 
+        s.senderEmail === customer.email || 
+        (s.senderEmail === 'rahul.sharma@gmail.com' && customer.email === 'rahul@gmail.com') || 
+        (s.senderEmail === 'rahul@gmail.com' && customer.email === 'rahul.sharma@gmail.com')
+      );
+
+      myShipments.forEach(s => {
+        // Calculate status badge class
+        let badgeClass = 'badge-gray';
+        if (s.status === 'Booked') badgeClass = 'badge-blue';
+        else if (s.status === 'In Transit') { badgeClass = 'badge-yellow'; transitCount++; activeCount++; }
+        else if (s.status === 'Out for Delivery') { badgeClass = 'badge-blue'; transitCount++; activeCount++; }
+        else if (s.status === 'Delivered') { badgeClass = 'badge-green'; deliveredCount++; }
+        else activeCount++;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td style="font-weight:500;color:var(--g-blue)">${s.id}</td>
+          <td>${s.recipient}</td>
+          <td>${s.destination}</td>
+          <td>${s.weight} / ${s.category}</td>
+          <td><span class="badge ${badgeClass}">${s.status}</span></td>
+          <td>${s.eta}</td>
+          <td><button class="btn btn-secondary" style="padding:6px 12px;font-size:12px" onclick="openTrackingModal('${s.id}')">Track</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      // Update dynamic stats
+      document.getElementById('statActive').innerText = activeCount;
+      document.getElementById('statDelivered').innerText = deliveredCount + 10; // add fixed past deliveries
+      document.getElementById('statTransit').innerText = transitCount;
+    }
+
+    // Run Calculate on New Shipment form
+    function calculateNewShipmentRate() {
+      const weight = parseFloat(document.getElementById('shipmentWeight').value) || 0.5;
+      const urgency = document.getElementById('shipmentUrgency').value;
+      let base = weight <= 1 ? 49 : 49 + Math.ceil(weight - 1) * 18;
+      if (urgency === 'express') base += 50;
+      if (urgency === 'sameday') base += 150;
+      const gst = Math.round(base * 0.18);
+      document.getElementById('estimatedCharges').innerText = `₹${base + gst}`;
+    }
+    // Bind change listener
+    document.getElementById('shipmentWeight').addEventListener('input', calculateNewShipmentRate);
+
+    // Create a new shipment booking
+    function createShipment(e) {
+      e.preventDefault();
+      
+      const recPincode = document.getElementById('recipientPincode').value;
+      if (recPincode.length !== 6) {
+        alert('Please enter a valid 6-digit destination PIN code');
+        return;
+      }
+
+      const urgencyVal = document.getElementById('shipmentUrgency').value;
+      const serviceText = urgencyVal === 'standard' ? 'Standard' : urgencyVal === 'express' ? 'Express' : 'Same Day';
+      const weightVal = document.getElementById('shipmentWeight').value + " kg";
+      
+      const newS = {
+        id: `GC-IND-${Math.floor(100000 + Math.random() * 900000)}`,
+        senderEmail: customer.email,
+        recipient: document.getElementById('recipientName').value,
+        destination: `${document.getElementById('recipientAddress').value}, PIN: ${recPincode}`,
+        pincode: recPincode,
+        weight: weightVal,
+        category: document.getElementById('shipmentCategory').value,
+        status: "Booked",
+        eta: urgencyVal === 'sameday' ? 'Today, by 9:00 PM' : urgencyVal === 'express' ? 'Tomorrow, by 5:00 PM' : 'In 3-4 days',
+        partner: "Auto-assigning delivery partner...",
+        timeline: [
+          { status: "Booked", time: "Just Now", desc: "Booking confirmed. Delivery partner dispatching shortly." }
+        ]
+      };
+
+      // Calculate charges in Rupees
+      const chargeText = document.getElementById('estimatedCharges').innerText;
+      const amountRupees = parseInt(chargeText.replace(/[^\d]/g, '')) || 58;
+
+      // Launch simulated Razorpay modal directly (avoids API key localhost errors)
+      openSimulatedRazorpay(newS, amountRupees);
+    }
+
+    function completeBooking(newS) {
+      shipments.unshift(newS);
+      localStorage.setItem('gc_shipments', JSON.stringify(shipments));
+      
+      showToast('Shipment booked successfully!');
+      
+      // Reset Form & Switch Tab
+      document.getElementById('newShipmentForm').reset();
+      // Re-populate sender fields
+      document.getElementById('senderName').value = `${customer.firstName} ${customer.lastName}`;
+      document.getElementById('senderAddress').value = customer.address;
+      document.getElementById('senderPhone').value = customer.mobile;
+      document.getElementById('senderPincode').value = customer.pincode;
+
+      renderShipments();
+      switchTab('overview');
+    }
+
+    // Beautiful simulated Razorpay UI fallback functions
+    function openSimulatedRazorpay(newS, amountRupees) {
+      let modal = document.getElementById('simulatedRazorpayModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'simulatedRazorpayModal';
+        modal.className = 'modal-overlay';
+        modal.style.zIndex = '10000';
+        modal.innerHTML = `
+          <style>
+            @keyframes rp-spin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+            .rp-spinner {
+              border: 4px solid #f3f3f3;
+              border-top: 4px solid #4285F4;
+              border-radius: 50%;
+              width: 40px;
+              height: 40px;
+              animation: rp-spin 1s linear infinite;
+              margin: 20px auto;
+            }
+            .rp-option-card {
+              transition: 0.2s ease;
+            }
+            .rp-option-card:hover {
+              background: #f1f3f4 !important;
+              border-color: #4285F4 !important;
+            }
+            .rp-bank-btn {
+              transition: 0.2s ease;
+            }
+            .rp-bank-btn:hover {
+              background: #e8f0fe !important;
+              border-color: #4285F4 !important;
+            }
+          </style>
+          <div class="modal" style="max-width:450px;padding:0;overflow:hidden;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,0.15);border:1px solid var(--g-border)">
+            <!-- Razorpay Header -->
+            <div style="background:#17223b;color:#fff;padding:20px;display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:10px">
+                <img src="https://www.google.com/favicon.ico" style="width:28px;height:28px;border-radius:50%">
+                <div style="text-align:left">
+                  <h3 style="font-size:15px;margin:0;font-weight:600">Google Courier India</h3>
+                  <p style="font-size:11px;margin:0;color:#8f9ba8">Shipment Booking Charge</p>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:18px;font-weight:700" id="simAmt">₹58</div>
+                <div style="font-size:10px;color:#8f9ba8">INR</div>
+              </div>
+            </div>
+            
+            <!-- Razorpay Body / Tabs -->
+            <div style="padding:20px;background:#f8f9fa;text-align:left" id="razorpayOptionsView">
+              <h4 style="font-size:11px;color:#8f9ba8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Select Payment Method</h4>
+              
+              <!-- Option Cards -->
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div class="rp-option-card" onclick="selectSimMethod('qr')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                  <span style="font-size:20px">🔳</span>
+                  <div>
+                    <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">UPI QR Code</h5>
+                    <p style="font-size:11px;margin:0;color:var(--g-text-sec)">Scan QR code using any UPI app</p>
+                  </div>
+                </div>
+                <div class="rp-option-card" onclick="selectSimMethod('upi')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                  <span style="font-size:20px">📲</span>
+                  <div>
+                    <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">UPI / BHIM ID</h5>
+                    <p style="font-size:11px;margin:0;color:var(--g-text-sec)">Pay using GPay, PhonePe, Paytm, etc.</p>
+                  </div>
+                </div>
+                <div class="rp-option-card" onclick="selectSimMethod('netbanking')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                  <span style="font-size:20px">🏛️</span>
+                  <div>
+                    <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">Netbanking</h5>
+                    <p style="font-size:11px;margin:0;color:var(--g-text-sec)">All Indian major banks available</p>
+                  </div>
+                </div>
+                <div class="rp-option-card" onclick="selectSimMethod('card')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                  <span style="font-size:20px">💳</span>
+                  <div>
+                    <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">Card Payment</h5>
+                    <p style="font-size:11px;margin:0;color:var(--g-text-sec)">Credit, Debit Cards supported</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div style="margin-top:20px;display:flex;gap:12px">
+                <button class="btn btn-secondary" onclick="closeSimRazorpay()" style="flex:1">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Razorpay Detail Panel -->
+            <div style="padding:20px;background:#fff;text-align:left;display:none" id="razorpayDetailView">
+              <a href="javascript:void(0)" onclick="goBackToOptions()" style="font-size:12px;color:var(--g-blue);text-decoration:none;display:inline-block;margin-bottom:16px;font-weight:500">← Change payment method</a>
+              <div id="simDetailContent"></div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="background:#f4f5f7;padding:12px;text-align:center;font-size:10px;color:#a0aec0;border-top:1px solid #e2e8f0">
+              🔒 Secured by Razorpay Gateway
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+      
+      // Update amount
+      document.getElementById('simAmt').innerText = `₹${amountRupees}`;
+      document.getElementById('razorpayOptionsView').style.display = 'block';
+      document.getElementById('razorpayDetailView').style.display = 'none';
+      
+      // Store shipment details temporarily
+      window.pendingShipmentData = newS;
+      
+      modal.classList.add('show');
+    }
+
+    function closeSimRazorpay() {
+      const modal = document.getElementById('simulatedRazorpayModal');
+      if (modal) {
+        modal.classList.remove('show');
+      }
+    }
+
+    function goBackToOptions() {
+      document.getElementById('razorpayOptionsView').style.display = 'block';
+      document.getElementById('razorpayDetailView').style.display = 'none';
+    }
+
+    function selectSimMethod(method) {
+      document.getElementById('razorpayOptionsView').style.display = 'none';
+      const detailView = document.getElementById('razorpayDetailView');
+      const content = document.getElementById('simDetailContent');
+      detailView.style.display = 'block';
+      
+      const chargeText = document.getElementById('simAmt').innerText;
+      
+      if (method === 'qr') {
+        content.innerHTML = `
+          <div style="text-align:center">
+            <h4 style="font-size:14px;margin-bottom:8px;font-weight:600;color:var(--g-text-pri)">Scan QR to Pay</h4>
+            <p style="font-size:12px;color:var(--g-text-sec);margin-bottom:16px">Open BHIM/GPay/PhonePe to scan and complete payment</p>
+            
+            <div style="margin:0 auto 16px;width:160px;height:160px;background:#fff;border:1px solid var(--g-border);padding:10px;display:flex;align-items:center;justify-content:center;position:relative">
+              <svg width="140" height="140" viewBox="0 0 100 100" style="shape-rendering:crispedges">
+                <rect x="0" y="0" width="30" height="30" fill="#17223b"/>
+                <rect x="3" y="3" width="24" height="24" fill="#fff"/>
+                <rect x="9" y="9" width="12" height="12" fill="#17223b"/>
+                
+                <rect x="70" y="0" width="30" height="30" fill="#17223b"/>
+                <rect x="73" y="3" width="24" height="24" fill="#fff"/>
+                <rect x="79" y="9" width="12" height="12" fill="#17223b"/>
+                
+                <rect x="0" y="70" width="30" height="30" fill="#17223b"/>
+                <rect x="3" y="73" width="24" height="24" fill="#fff"/>
+                <rect x="9" y="79" width="12" height="12" fill="#17223b"/>
+                
+                <rect x="40" y="5" width="10" height="15" fill="#17223b"/>
+                <rect x="55" y="10" width="10" height="10" fill="#17223b"/>
+                <rect x="35" y="35" width="15" height="15" fill="#17223b"/>
+                <rect x="60" y="45" width="15" height="10" fill="#17223b"/>
+                <rect x="15" y="45" width="10" height="15" fill="#17223b"/>
+                <rect x="45" y="60" width="15" height="15" fill="#17223b"/>
+                <rect x="75" y="45" width="10" height="15" fill="#17223b"/>
+                <rect x="80" y="65" width="15" height="15" fill="#17223b"/>
+                <rect x="35" y="80" width="15" height="10" fill="#17223b"/>
+                <rect x="55" y="80" width="20" height="15" fill="#17223b"/>
+              </svg>
+              <div style="position:absolute;width:30px;height:30px;background:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.1)">
+                <span style="font-size:16px">🔒</span>
+              </div>
+            </div>
+            
+            <div style="font-size:11px;color:var(--g-text-sec);margin-bottom:20px">UPI ID: <strong>googlecourier@upi</strong></div>
+            <button class="btn btn-primary btn-full" onclick="simulatePaymentProcessing()">⚡ Pay ${chargeText}</button>
+          </div>
+        `;
+      } else if (method === 'upi') {
+        content.innerHTML = `
+          <div>
+            <h4 style="font-size:14px;margin-bottom:8px;font-weight:600;color:var(--g-text-pri)">UPI / BHIM ID</h4>
+            <p style="font-size:12px;color:var(--g-text-sec);margin-bottom:16px">Enter your Virtual Payment Address (e.g. username@upi)</p>
+            
+            <div class="form-group" style="margin-bottom:20px">
+              <label style="font-size:10px;color:var(--g-text-sec)">UPI ID</label>
+              <input class="form-input" id="upiVpa" placeholder="username@okhdfcbank" style="font-size:14px;padding:10px" value="${customer.firstName.toLowerCase()}@okaxis">
+            </div>
+            
+            <button class="btn btn-primary btn-full" onclick="simulatePaymentProcessing()">Pay ${chargeText}</button>
+          </div>
+        `;
+      } else if (method === 'netbanking') {
+        content.innerHTML = `
+          <div>
+            <h4 style="font-size:14px;margin-bottom:8px;font-weight:600;color:var(--g-text-pri)">Select Netbanking Bank</h4>
+            <p style="font-size:12px;color:var(--g-text-sec);margin-bottom:16px">Select your preferred bank to redirect to netbanking</p>
+            
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+              <button class="btn btn-secondary rp-bank-btn" onclick="simulatePaymentProcessing()" style="font-size:12px;padding:10px;color:var(--g-text-pri);background:#fff;border:1px solid #e2e8f0">🏛️ HDFC Bank</button>
+              <button class="btn btn-secondary rp-bank-btn" onclick="simulatePaymentProcessing()" style="font-size:12px;padding:10px;color:var(--g-text-pri);background:#fff;border:1px solid #e2e8f0">🏛️ ICICI Bank</button>
+              <button class="btn btn-secondary rp-bank-btn" onclick="simulatePaymentProcessing()" style="font-size:12px;padding:10px;color:var(--g-text-pri);background:#fff;border:1px solid #e2e8f0">🏛️ SBI</button>
+              <button class="btn btn-secondary rp-bank-btn" onclick="simulatePaymentProcessing()" style="font-size:12px;padding:10px;color:var(--g-text-pri);background:#fff;border:1px solid #e2e8f0">🏛️ Axis Bank</button>
+            </div>
+            <select class="form-input form-select" onchange="simulatePaymentProcessing()" style="font-size:12px;color:var(--g-text-pri)">
+              <option>Or choose other bank...</option>
+              <option>Kotak Mahindra Bank</option>
+              <option>Punjab National Bank</option>
+              <option>Bank of Baroda</option>
+            </select>
+          </div>
+        `;
+      } else if (method === 'card') {
+        content.innerHTML = `
+          <div>
+            <h4 style="font-size:14px;margin-bottom:8px;font-weight:600;color:var(--g-text-pri)">Card Details</h4>
+            <p style="font-size:12px;color:var(--g-text-sec);margin-bottom:16px">Enter your credit or debit card details</p>
+            
+            <div class="form-group" style="margin-bottom:12px">
+              <label style="font-size:10px;color:var(--g-text-sec)">CARD NUMBER</label>
+              <input class="form-input" placeholder="4111 1111 1111 1111" maxlength="19" style="font-size:13px;padding:8px" value="4111 2222 3333 4444">
+            </div>
+            
+            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-bottom:20px">
+              <div class="form-group" style="margin:0">
+                <label style="font-size:10px;color:var(--g-text-sec)">EXPIRY DATE</label>
+                <input class="form-input" placeholder="MM/YY" maxlength="5" style="font-size:13px;padding:8px" value="12/29">
+              </div>
+              <div class="form-group" style="margin:0">
+                <label style="font-size:10px;color:var(--g-text-sec)">CVV</label>
+                <input class="form-input" type="password" placeholder="123" maxlength="3" style="font-size:13px;padding:8px" value="999">
+              </div>
+            </div>
+            
+            <button class="btn btn-primary btn-full" onclick="simulatePaymentProcessing()">Pay ${chargeText}</button>
+          </div>
+        `;
+      }
+    }
+
+    function simulatePaymentProcessing() {
+      // Hide detail view
+      document.getElementById('razorpayDetailView').style.display = 'none';
+      
+      // Show loading processing screen in Options View
+      const optionsView = document.getElementById('razorpayOptionsView');
+      optionsView.style.display = 'block';
+      optionsView.innerHTML = `
+        <div style="text-align:center;padding:30px 10px">
+          <div class="rp-spinner"></div>
+          <h4 style="font-size:15px;margin-bottom:6px;font-weight:600;color:var(--g-text-pri)">Processing Payment</h4>
+          <p style="color:var(--g-text-sec);font-size:12px;margin:0">Please do not close this window or refresh the page.</p>
+        </div>
+      `;
+
+      setTimeout(() => {
+        // Show Success screen
+        optionsView.innerHTML = `
+          <div style="text-align:center;padding:30px 10px">
+            <div style="font-size:54px;color:#34A853;margin-bottom:12px;font-weight:bold;line-height:1">✓</div>
+            <h4 style="font-size:16px;margin-bottom:6px;font-weight:600;color:#34A853">Payment Successful</h4>
+            <p style="color:var(--g-text-sec);font-size:12px;margin-bottom:16px">Transaction ID: <strong>pay_${Math.random().toString(36).substring(2, 12)}</strong></p>
+            <p style="color:var(--g-text-sec);font-size:11px;margin:0">Finalizing shipment booking...</p>
+          </div>
+        `;
+        
+        setTimeout(() => {
+          closeSimRazorpay();
+          
+          // Re-populate original options view for future bookings
+          optionsView.innerHTML = `
+            <h4 style="font-size:11px;color:#8f9ba8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Select Payment Method</h4>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="rp-option-card" onclick="selectSimMethod('qr')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                <span style="font-size:20px">🔳</span>
+                <div>
+                  <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">UPI QR Code</h5>
+                  <p style="font-size:11px;margin:0;color:var(--g-text-sec)">Scan QR code using any UPI app</p>
+                </div>
+              </div>
+              <div class="rp-option-card" onclick="selectSimMethod('upi')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                <span style="font-size:20px">📲</span>
+                <div>
+                  <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">UPI / BHIM ID</h5>
+                  <p style="font-size:11px;margin:0;color:var(--g-text-sec)">Pay using GPay, PhonePe, Paytm, etc.</p>
+                </div>
+              </div>
+              <div class="rp-option-card" onclick="selectSimMethod('netbanking')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                <span style="font-size:20px">🏛️</span>
+                <div>
+                  <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">Netbanking</h5>
+                  <p style="font-size:11px;margin:0;color:var(--g-text-sec)">All Indian major banks available</p>
+                </div>
+              </div>
+              <div class="rp-option-card" onclick="selectSimMethod('card')" style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:0.2s">
+                <span style="font-size:20px">💳</span>
+                <div>
+                  <h5 style="font-size:13px;margin:0;font-weight:500;color:var(--g-text-pri)">Card Payment</h5>
+                  <p style="font-size:11px;margin:0;color:var(--g-text-sec)">Credit, Debit Cards supported</p>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:20px;display:flex;gap:12px">
+              <button class="btn btn-secondary" onclick="closeSimRazorpay()" style="flex:1">Cancel</button>
+            </div>
+          `;
+          
+          if (window.pendingShipmentData) {
+            completeBooking(window.pendingShipmentData);
+          }
+        }, 1200);
+      }, 1500);
+    }
+
+    // Modal Control & Map variables
+    let map = null;
+    let mapMarker = null;
+    let mapRoute = null;
+    let animInterval = null;
+    let currentlyOpenTrackingId = null;
+
+    function openTrackingModal(id) {
+      // Reload shipments from localStorage to get the most recent data
+      shipments = JSON.parse(localStorage.getItem('gc_shipments')) || defaultShipments;
+      const s = shipments.find(item => item.id === id);
+      if (!s) return;
+
+      currentlyOpenTrackingId = id;
+
+      document.getElementById('modalTrackId').innerText = `#${s.id}`;
+      document.getElementById('mRecipient').innerText = s.recipient;
+      document.getElementById('mPincode').innerText = s.pincode;
+      document.getElementById('mWeight').innerText = s.weight;
+      document.getElementById('mPartner').innerText = s.partner;
+
+      // Update OTP display
+      const otpRow = document.getElementById('mOtpRow');
+      const otpVal = document.getElementById('mOtpVal');
+      if (s.otp && s.status !== 'Delivered') {
+        otpRow.style.display = 'table-row';
+        otpVal.innerText = s.otp;
+      } else {
+        otpRow.style.display = 'none';
+      }
+
+      // Update Step visual
+      const mStep1 = document.getElementById('mStep1');
+      const mStep2 = document.getElementById('mStep2');
+      const mStep3 = document.getElementById('mStep3');
+      const mLine1 = document.getElementById('mLine1');
+      const mLine2 = document.getElementById('mLine2');
+
+      // reset classes
+      [mStep1, mStep2, mStep3].forEach(el => el.className = 'parcel-step');
+      [mLine1, mLine2].forEach(el => el.className = 'parcel-line');
+
+      if (s.status === 'Booked') {
+        mStep1.classList.add('active');
+      } else if (s.status === 'In Transit' || s.status === 'Out for Delivery') {
+        mStep1.classList.add('done');
+        mLine1.classList.add('active');
+        mStep2.classList.add('active');
+      } else if (s.status === 'Delivered') {
+        mStep1.classList.add('done');
+        mLine1.classList.add('done');
+        mStep2.classList.add('done');
+        mLine2.classList.add('done');
+        mStep3.classList.add('done');
+      }
+
+      // Populate Timeline
+      const container = document.getElementById('modalTimeline');
+      container.innerHTML = '';
+      s.timeline.forEach((t, index) => {
+        const activeClass = index === 0 ? 'active' : 'completed';
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        item.innerHTML = `
+          <div class="timeline-dot ${activeClass}">${index === 0 ? '●' : '✓'}</div>
+          <h4>${t.status}</h4>
+          <p>${t.desc}</p>
+          <span style="font-size:11px;color:var(--g-text-sec)">${t.time}</span>
+        `;
+        container.appendChild(item);
+      });
+
+      document.getElementById('trackingModal').classList.add('show');
+
+      // Load interactive Leaflet map
+      setTimeout(() => {
+        initLeafletMap(s);
+      }, 200);
+    }
+
+    function initLeafletMap(shipment) {
+      if (animInterval) clearInterval(animInterval);
+
+      const cities = {
+        'delhi': [28.6139, 77.2090],
+        'gurgaon': [28.4595, 77.0266],
+        'mumbai': [19.0760, 72.8777],
+        'bengaluru': [12.9716, 77.5946],
+        'chennai': [13.0827, 80.2707],
+        'jaipur': [26.9124, 75.7873]
+      };
+
+      let startCoords = cities['delhi'];
+      let endCoords = cities['mumbai'];
+
+      const destLower = shipment.destination.toLowerCase();
+      if (destLower.includes('bengaluru') || destLower.includes('bangalore') || shipment.pincode.startsWith('560')) {
+        endCoords = cities['bengaluru'];
+      } else if (destLower.includes('chennai') || shipment.pincode.startsWith('600')) {
+        endCoords = cities['chennai'];
+      } else if (destLower.includes('mumbai') || shipment.pincode.startsWith('400')) {
+        endCoords = cities['mumbai'];
+      } else if (destLower.includes('jaipur')) {
+        endCoords = cities['jaipur'];
+      }
+
+      if (!map) {
+        map = L.map('dashboardMap', { zoomControl: false }).setView(startCoords, 5);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO'
+        }).addTo(map);
+      }
+
+      if (mapMarker) map.removeLayer(mapMarker);
+      if (mapRoute) map.removeLayer(mapRoute);
+
+      const startMarker = L.circleMarker(startCoords, { radius: 6, color: '#34A853', fillColor: '#34A853', fillOpacity: 1 }).addTo(map);
+      const endMarker = L.circleMarker(endCoords, { radius: 6, color: '#EA4335', fillColor: '#EA4335', fillOpacity: 1 }).addTo(map);
+
+      mapRoute = L.polyline([startCoords, endCoords], { color: '#4285F4', weight: 4, opacity: 0.7, dashArray: '8, 8' }).addTo(map);
+      map.fitBounds(mapRoute.getBounds(), { padding: [30, 30] });
+
+      const truckIcon = L.divIcon({
+        className: 'custom-truck-icon',
+        html: '<div style="font-size:24px;transform:translate(-50%, -50%)">🚚</div>',
+        iconSize: [24, 24]
+      });
+
+      if (shipment.status === 'Booked') {
+        mapMarker = L.marker(startCoords, { icon: truckIcon }).addTo(map);
+      } else if (shipment.status === 'Delivered') {
+        mapMarker = L.marker(endCoords, { icon: truckIcon }).addTo(map);
+      } else {
+        let pct = 0;
+        mapMarker = L.marker(startCoords, { icon: truckIcon }).addTo(map);
+
+        animInterval = setInterval(() => {
+          pct += 0.5;
+          if (pct > 100) pct = 0;
+          const currentLat = startCoords[0] + (endCoords[0] - startCoords[0]) * (pct / 100);
+          const currentLng = startCoords[1] + (endCoords[1] - startCoords[1]) * (pct / 100);
+          mapMarker.setLatLng([currentLat, currentLng]);
+        }, 100);
+      }
+    }
+
+    function closeTrackingModal() {
+      if (animInterval) clearInterval(animInterval);
+      document.getElementById('trackingModal').classList.remove('show');
+      currentlyOpenTrackingId = null;
+    }
+
+    // Rate Calculator tab action
+    function runCalc() {
+      const from = document.getElementById('calcFrom').value;
+      const to = document.getElementById('calcTo').value;
+      const w = parseFloat(document.getElementById('calcWeight').value) || 1.0;
+      const svc = document.getElementById('calcService').value;
+
+      if (from.length !== 6 || to.length !== 6) {
+        alert('Please enter valid 6-digit PIN codes.');
+        return;
+      }
+
+      let base = w <= 1 ? 49 : 49 + Math.ceil(w - 1) * 18;
+      if (svc === 'express') base += 50;
+      if (svc === 'sameday') base += 150;
+      const gst = Math.round(base * 0.18);
+      const total = base + gst;
+
+      const out = document.getElementById('calcOutput');
+      out.style.display = 'block';
+      out.innerHTML = `
+        <div style="font-size:13px;color:var(--g-text-sec)">Estimated Shipping Price</div>
+        <div style="font-size:28px;font-weight:700;color:var(--g-green)">₹${total}</div>
+        <div style="font-size:12px;color:var(--g-text-sec)">Base Charge: ₹${base} | GST (18%): ₹${gst}</div>
+      `;
+    }
+
+    // Toast Control
+    function showToast(msg) {
+      const t = document.getElementById('toastMessage');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => {
+        t.classList.remove('show');
+      }, 3000);
+    }
+
+    // Logout
+    function logout() {
+      localStorage.removeItem('gc_logged_in');
+      window.location.href = 'index.html';
+    }
+
+    // Real-time OTP Popup Notification functions
+    function showOtpPopupNotification(shipmentId, otp) {
+      let popup = document.getElementById('realtimeOtpPopup');
+      if (!popup) {
+        popup = document.createElement('div');
+        popup.id = 'realtimeOtpPopup';
+        popup.className = 'modal-overlay';
+        popup.style.zIndex = '9999';
+        popup.innerHTML = `
+          <div class="modal" style="max-width:400px;text-align:center;padding:24px;border:2px solid var(--g-blue);box-shadow:0 8px 30px rgba(66,133,244,0.3)">
+            <div style="font-size:48px;margin-bottom:12px">🔑</div>
+            <h2 style="font-size:20px;margin-bottom:8px;color:var(--g-blue)">New Delivery OTP Received</h2>
+            <p style="color:var(--g-text-sec);font-size:13px;margin-bottom:16px">
+              Your shipment <strong style="color:var(--g-blue)" id="popupShipmentId">#GC-123456</strong> is ready for delivery. Please tell this OTP to the delivery partner:
+            </p>
+            <div style="background:#e8f0fe;color:var(--g-blue);font-size:32px;font-weight:700;letter-spacing:6px;padding:12px;border-radius:8px;margin-bottom:20px;display:inline-block;width:100%" id="popupOtpVal">
+              000000
+            </div>
+            <div>
+              <button class="btn btn-primary btn-full" onclick="closeOtpPopupNotification()">Okay, Understood</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(popup);
+      }
+      
+      document.getElementById('popupShipmentId').innerText = `#${shipmentId}`;
+      document.getElementById('popupOtpVal').innerText = otp;
+      popup.classList.add('show');
+    }
+
+    function closeOtpPopupNotification() {
+      const popup = document.getElementById('realtimeOtpPopup');
+      if (popup) {
+        popup.classList.remove('show');
+      }
+    }
+
+    // Listen for storage events (updates from other tabs)
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'gc_new_otp') {
+        if (event.newValue) {
+          const data = JSON.parse(event.newValue);
+          // Show the popup to the customer
+          showOtpPopupNotification(data.shipmentId, data.otp);
+          // If customer is currently tracking this shipment in the modal, refresh it
+          if (currentlyOpenTrackingId === data.shipmentId) {
+            openTrackingModal(data.shipmentId);
+          }
+        } else {
+          closeOtpPopupNotification();
+        }
+      }
+      if (event.key === 'gc_shipments') {
+        // Reload and re-render dashboard data
+        shipments = JSON.parse(localStorage.getItem('gc_shipments')) || defaultShipments;
+        renderShipments();
+        if (currentlyOpenTrackingId) {
+          openTrackingModal(currentlyOpenTrackingId);
+        }
+      }
+    });
+
+    // Initial render
+    renderShipments();
+
+    // Chatbot toggler
+    function toggleChatbot() {
+      const win = document.getElementById('chatbot-window');
+      const launcher = document.getElementById('chatbot-launcher');
+      if (win.style.display === 'none' || !win.style.display) {
+        win.style.display = 'flex';
+        launcher.innerText = '✕';
+        launcher.style.background = '#ea4335';
+      } else {
+        win.style.display = 'none';
+        launcher.innerText = '💬';
+        launcher.style.background = '#4285F4';
+      }
+    }
+
+    function appendChatMessage(text, sender) {
+      const chatMessages = document.getElementById('chat-messages');
+      const msgDiv = document.createElement('div');
+      
+      if (sender === 'user') {
+        msgDiv.style.alignSelf = 'flex-end';
+        msgDiv.style.background = '#4285F4';
+        msgDiv.style.color = '#fff';
+        msgDiv.style.padding = '10px 14px';
+        msgDiv.style.borderRadius = '16px 16px 0 16px';
+        msgDiv.style.maxWidth = '80%';
+        msgDiv.style.boxShadow = '0 1px 2px rgba(66,133,244,0.15)';
+      } else {
+        msgDiv.style.alignSelf = 'flex-start';
+        msgDiv.style.background = '#fff';
+        msgDiv.style.color = 'var(--g-text-pri)';
+        msgDiv.style.padding = '10px 14px';
+        msgDiv.style.borderRadius = '16px 16px 16px 0';
+        msgDiv.style.maxWidth = '80%';
+        msgDiv.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)';
+      }
+      msgDiv.style.lineHeight = '1.4';
+      msgDiv.innerText = text;
+      
+      // Remove suggestions if any exist when appending new message
+      const suggestions = document.getElementById('chat-suggestions');
+      if (suggestions) {
+        suggestions.remove();
+      }
+
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function sendSuggestion(text) {
+      appendChatMessage(text, 'user');
+      processBotReply(text);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChatMessage(text, 'user');
+      input.value = '';
+      processBotReply(text);
+    }
+
+    function toggleSettings() {
+      const bar = document.getElementById('chat-settings-bar');
+      bar.style.display = bar.style.display === 'none' || !bar.style.display ? 'flex' : 'none';
+      const key = localStorage.getItem('gc_gemini_api_key') || '';
+      document.getElementById('gemini-key-input').value = key;
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('gemini-key-input').value.trim();
+      if (val) {
+        localStorage.setItem('gc_gemini_api_key', val);
+        alert('Gemini API Key saved! Chatbot will now respond in real-time using Gemini.');
+      } else {
+        localStorage.removeItem('gc_gemini_api_key');
+        alert('API Key cleared. Falling back to offline responses.');
+      }
+      document.getElementById('chat-settings-bar').style.display = 'none';
+    }
+
+    function appendSuggestions() {
+      const chatMessages = document.getElementById('chat-messages');
+      const existing = document.getElementById('chat-suggestions');
+      if (existing) existing.remove();
+
+      const suggContainer = document.createElement('div');
+      suggContainer.id = 'chat-suggestions';
+      suggContainer.style.display = 'flex';
+      suggContainer.style.flexWrap = 'wrap';
+      suggContainer.style.gap = '6px';
+      suggContainer.style.marginTop = '4px';
+      suggContainer.innerHTML = `
+        <div class="chat-suggestion" onclick="sendSuggestion('How to track a parcel?')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">🔍 Track Parcel</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('What is the delivery OTP?')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">🔑 Delivery OTP</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('How to book a shipment?')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">📦 Book Shipment</div>
+      `;
+      chatMessages.appendChild(suggContainer);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function processBotReply(userText) {
+      const typing = document.getElementById('chat-typing');
+      typing.style.display = 'flex';
+      
+      const chatMessages = document.getElementById('chat-messages');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      const apiKey = localStorage.getItem('gc_gemini_api_key');
+      if (apiKey) {
+        const systemInstruction = `
+You are the Google Courier India Support Assistant, a friendly and helpful AI chatbot.
+You help users with their courier packages, booking, and tracking on Google Courier India.
+Features:
+1. Tracking: Users enter a Tracking ID (like GC-DEL-894732 or GC-BLR-120495) on 'Track Parcel' to see status and Leaflet route map.
+2. Delivery OTP Flow: For secure deliveries, when a partner initiates delivery, they click 'OTP Verify' which generates a 6-digit OTP. This OTP instantly pops up on the customer's portal/tracking page. The customer must give this OTP to the partner to complete verification.
+3. Booking: Customers book parcels on 'Book New Parcel' by entering details and paying using simulated Razorpay Gateway.
+4. Rate Calculator: Calculates domestic shipping costs by entering PIN codes and weight.
+
+Current local time is ${new Date().toLocaleString()}.
+Keep responses concise, friendly, and helpful. Use formatting like bullet points if needed. Do not use markdown bold stars (**) in output if possible, keep formatting clean.
+`;
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              systemInstruction: { parts: [{ text: systemInstruction }] }
+            })
+          });
+          const data = await res.json();
+          let reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (reply) {
+            typing.style.display = 'none';
+            reply = reply.replace(/\*\*(.*?)\*\//g, '$1').replace(/\*\*/g, '');
+            appendChatMessage(reply, 'bot');
+            appendSuggestions();
+            return;
+          }
+        } catch (e) {
+          console.error("Gemini API Error:", e);
+        }
+      }
+
+      // Automated patterns (Offline Fallback)
+      const query = userText.toLowerCase();
+      let reply = "";
+      
+      if (query.includes('track') || query.includes('status') || query.includes('where')) {
+        reply = "To track a parcel, copy the Tracking ID (e.g. GC-DEL-894732) from your list, click the 'Track' button next to it, or go to the 'Track Parcel' tab in the navigation bar to see the real-time live map.";
+      } else if (query.includes('otp') || query.includes('verify') || query.includes('code')) {
+        reply = "For secure delivery, the partner generates a 6-digit OTP when they click 'OTP Verify' on their Run Sheet. This OTP immediately pops up on your customer screen in real-time, or you can find it highlighted on your tracking details.";
+      } else if (query.includes('book') || query.includes('send') || query.includes('parcel')) {
+        reply = "You can book a new parcel by going to the 'Book New Parcel' tab, filling in the pickup address, recipient address, package weight, category, and speed, and completing the simulated Razorpay test payment.";
+      } else if (query.includes('price') || query.includes('rate') || query.includes('charge') || query.includes('calculator')) {
+        reply = "You can calculate domestic shipping prices by visiting the 'Rate Calculator' tab. Enter the pickup PIN, destination PIN, and weight to see standard, express, and same-day courier pricing.";
+      } else if (query.includes('hi') || query.includes('hello') || query.includes('hey')) {
+        reply = "Hello! I am your Google Courier Assistant. I'm here to help you navigate your customer dashboard. How can I assist you today?";
+      } else {
+        reply = "I understand you're asking about Google Courier India. You can type keywords like 'track' to learn about map tracking, 'otp' to learn about delivery codes, 'book' to book a new parcel, or 'calculator' for pricing.";
+      }
+
+      setTimeout(() => {
+        typing.style.display = 'none';
+        appendChatMessage(reply, 'bot');
+        appendSuggestions();
+      }, 1200);
+    }
+  </script>
+
+  <!-- Floating Chatbot Launcher -->
+  <div id="chatbot-launcher" onclick="toggleChatbot()" style="position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:#4285F4;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 4px 16px rgba(66,133,244,0.3);z-index:9999;transition:0.3s ease;user-select:none">
+    💬
+  </div>
+
+  <!-- Chatbot Window -->
+  <div id="chatbot-window" style="position:fixed;bottom:90px;right:24px;width:350px;height:460px;border-radius:16px;background:#fff;border:1px solid #dadce0;box-shadow:0 8px 30px rgba(0,0,0,0.15);display:none;flex-direction:column;z-index:9999;overflow:hidden;transition:0.3s ease;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Chat Header -->
+    <div style="background:#4285F4;color:#fff;padding:16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 4px rgba(0,0,0,0.1)">
+      <div style="width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 4px rgba(0,0,0,0.05)">🤖</div>
+      <div style="text-align:left">
+        <h4 style="margin:0;font-size:14px;font-weight:600;letter-spacing:0.2px">Google Courier Assistant</h4>
+        <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.85)">Support Bot (Online)</p>
+      </div>
+      <button onclick="toggleSettings()" style="margin-left:auto;background:none;border:none;color:#fff;font-size:16px;cursor:pointer;opacity:0.8;transition:0.2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8" title="Gemini API Settings">⚙️</button>
+      <button onclick="toggleChatbot()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;opacity:0.8;transition:0.2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">✕</button>
+    </div>
+
+    <!-- Chat Settings (Google AI Studio Key) -->
+    <div id="chat-settings-bar" style="background:#f1f3f4;border-bottom:1px solid #dadce0;padding:10px 16px;display:none;align-items:center;gap:8px">
+      <input id="gemini-key-input" type="password" placeholder="Paste Gemini API Key..." style="flex:1;font-size:11px;padding:6px;border:1px solid #dadce0;border-radius:4px" />
+      <button onclick="saveApiKey()" style="background:#4285F4;color:#fff;border:none;padding:6px 12px;border-radius:4px;font-size:11px;font-weight:500;cursor:pointer">Save</button>
+    </div>
+
+    <!-- Chat Messages -->
+    <div id="chat-messages" style="flex:1;padding:16px;overflow-y:auto;background:#f8f9fa;display:flex;flex-direction:column;gap:12px;font-size:13px;text-align:left">
+      <!-- Welcome message -->
+      <div style="align-self:flex-start;background:#fff;color:var(--g-text-pri);padding:10px 14px;border-radius:16px 16px 16px 0;max-width:80%;box-shadow:0 1px 2px rgba(0,0,0,0.05);line-height:1.4">
+        Hello! I am your Google Courier Assistant. How can I help you today?
+      </div>
+      
+      <!-- Quick suggestions -->
+      <div id="chat-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+        <div class="chat-suggestion" onclick="sendSuggestion('How to track a parcel?')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">🔍 Track Parcel</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('What is the delivery OTP?')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">🔑 Delivery OTP</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('How to book a shipment?')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">📦 Book Shipment</div>
+        <div class="chat-suggestion" onclick="sendSuggestion('Calculate shipping rates')" style="padding:6px 12px;background:#e8f0fe;color:#1a73e8;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid #d2e3fc;font-weight:500;transition:0.2s" onmouseover="this.style.background='#d2e3fc'" onmouseout="this.style.background='#e8f0fe'">🧮 Rate Calculator</div>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div id="chat-typing" style="padding:8px 16px;background:#f8f9fa;display:none;align-items:center;gap:6px">
+      <div style="font-size:11px;color:#5f6368;font-style:italic;display:flex;align-items:center;gap:6px">
+        <div style="display:flex;gap:3px">
+          <span style="width:5px;height:5px;background:#5f6368;border-radius:50%;display:inline-block;animation:rp-spin 1s infinite alternate"></span>
+          <span style="width:5px;height:5px;background:#5f6368;border-radius:50%;display:inline-block;animation:rp-spin 1s infinite alternate;animation-delay:0.2s"></span>
+          <span style="width:5px;height:5px;background:#5f6368;border-radius:50%;display:inline-block;animation:rp-spin 1s infinite alternate;animation-delay:0.4s"></span>
+        </div>
+        Google Assistant is typing...
+      </div>
+    </div>
+
+    <!-- Chat Input -->
+    <form id="chat-input-form" onsubmit="handleChatSubmit(event)" style="display:flex;border-top:1px solid #dadce0;background:#fff;margin:0">
+      <input id="chat-input" placeholder="Type a message..." required style="flex:1;border:none;padding:14px;font-size:13px;outline:none;background:#fff">
+      <button type="submit" style="background:none;border:none;padding:0 16px;color:#4285F4;font-weight:600;font-size:13px;cursor:pointer">Send</button>
+    </form>
+  </div>
+</body>
+</html>
